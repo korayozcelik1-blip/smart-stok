@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fonradar — Akıllı Yatırım Asistanı</title>
+<style>
+  :root{
+    --bg-0:#05070d;
+    --bg-1:#0a1024;
+    --ink:#eaf2ff;
+    --muted:#8aa0c7;
+    --accent:#22e5a4;
+    --accent-2:#4fa3ff;
+    --accent-3:#b07bff;
+    --warn:#ff5d8f;
+    --line:rgba(255,255,255,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#000;color:var(--ink);
+    font-family:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;letter-spacing:.01em;overflow:hidden;
+  }
+  .stage{
+    position:fixed;inset:0;display:grid;place-items:center;
+    background:
+      radial-gradient(1200px 700px at 80% 0%,rgba(79,163,255,.18),transparent 60%),
+      radial-gradient(900px 600px at 0% 100%,rgba(34,229,164,.14),transparent 60%),
+      radial-gradient(700px 500px at 50% 50%,rgba(176,123,255,.10),transparent 60%),
+      linear-gradient(180deg,var(--bg-0),var(--bg-1));
+  }
+  .frame{
+    position:relative;width:min(100vw,1280px);aspect-ratio:16/9;
+    overflow:hidden;border-radius:0;
+  }
+  /* persistent UI */
+  .brand{
+    position:absolute;top:28px;left:32px;display:flex;align-items:center;gap:10px;
+    font-weight:700;letter-spacing:.04em;font-size:18px;z-index:30;
+    opacity:0;animation:brandIn .6s ease .2s forwards;
+  }
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);
+    box-shadow:0 0 0 0 rgba(34,229,164,.5);animation:pulse 1.6s ease-out infinite;
+  }
+  .brand .name{background:linear-gradient(90deg,#fff,#bfe8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  @keyframes brandIn{to{opacity:1}}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(34,229,164,.55)}
+    100%{box-shadow:0 0 0 18px rgba(34,229,164,0)}
+  }
+  .progress{
+    position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.06);z-index:30;
+  }
+  .progress::after{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:0%;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2),var(--accent-3));
+    animation:bar 30s linear forwards;
+  }
+  @keyframes bar{to{width:100%}}
+
+  /* scenes */
+  .scene{position:absolute;inset:0;opacity:0;will-change:opacity,transform}
+  .scene.s1{animation:s1 30s linear forwards}
+  .scene.s2{animation:s2 30s linear forwards}
+  .scene.s3{animation:s3 30s linear forwards}
+  .scene.s4{animation:s4 30s linear forwards}
+  .scene.s5{animation:s5 30s linear forwards}
+  /* Scene timings (in % of 30s):
+     s1 0-15% (0-4.5s), s2 15-37% (4.5-11.1s),
+     s3 37-60% (11.1-18s), s4 60-83% (18-24.9s), s5 83-100% (24.9-30s) */
+  @keyframes s1{
+    0%{opacity:0;transform:scale(.98)}
+    3%{opacity:1;transform:scale(1)}
+    14%{opacity:1}
+    18%{opacity:0;transform:scale(1.02)}
+    100%{opacity:0}
+  }
+  @keyframes s2{
+    0%,15%{opacity:0;transform:translateY(20px)}
+    19%{opacity:1;transform:translateY(0)}
+    35%{opacity:1}
+    39%{opacity:0;transform:translateY(-12px)}
+    100%{opacity:0}
+  }
+  @keyframes s3{
+    0%,37%{opacity:0;transform:translateY(20px)}
+    41%{opacity:1;transform:translateY(0)}
+    58%{opacity:1}
+    62%{opacity:0;transform:translateY(-12px)}
+    100%{opacity:0}
+  }
+  @keyframes s4{
+    0%,60%{opacity:0;transform:translateY(20px)}
+    64%{opacity:1;transform:translateY(0)}
+    81%{opacity:1}
+    85%{opacity:0;transform:translateY(-12px)}
+    100%{opacity:0}
+  }
+  @keyframes s5{
+    0%,83%{opacity:0;transform:scale(.98)}
+    87%{opacity:1;transform:scale(1)}
+    100%{opacity:1}
+  }
+
+  /* ==== SCENE 1 — Logo / Radar ==== */
+  .s1-wrap{position:absolute;inset:0;display:grid;place-items:center}
+  .radar{
+    position:relative;width:340px;height:340px;border-radius:50%;
+    background:radial-gradient(circle at 50% 50%,rgba(34,229,164,.12),transparent 60%);
+  }
+  .ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.08)}
+  .ring.r1{inset:24px}
+  .ring.r2{inset:64px}
+  .ring.r3{inset:108px}
+  .sweep{
+    position:absolute;inset:0;border-radius:50%;
+    background:conic-gradient(from 0deg,rgba(34,229,164,.45),transparent 25%);
+    mask:radial-gradient(circle at 50% 50%,transparent 30%,#000 31%);
+    -webkit-mask:radial-gradient(circle at 50% 50%,transparent 30%,#000 31%);
+    animation:sweep 2.4s linear infinite;
+  }
+  @keyframes sweep{to{transform:rotate(360deg)}}
+  .blip{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 16px var(--accent)}
+  .blip.b1{top:30%;left:60%;animation:blip 2.4s ease-in-out infinite .2s}
+  .blip.b2{top:62%;left:40%;animation:blip 2.4s ease-in-out infinite .9s}
+  .blip.b3{top:48%;left:74%;animation:blip 2.4s ease-in-out infinite 1.5s}
+  @keyframes blip{0%,100%{transform:scale(.6);opacity:.3}50%{transform:scale(1);opacity:1}}
+  .s1-title{
+    position:absolute;left:50%;top:calc(50% + 220px);transform:translateX(-50%);text-align:center;width:90%;
+  }
+  .s1-title h1{
+    font-size:64px;letter-spacing:.06em;margin:0;font-weight:800;
+    background:linear-gradient(90deg,#fff 0%,#bfe8ff 50%,#a8ffd6 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:titleUp .8s ease 1.2s both;
+  }
+  .s1-title p{margin:10px 0 0;color:var(--muted);font-size:18px;animation:titleUp .8s ease 1.5s both}
+  @keyframes titleUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ==== SCENE 2 — Sorun: Yüzlerce fon ==== */
+  .s2-wrap{position:absolute;inset:0;padding:80px 60px 60px;display:grid;grid-template-rows:auto 1fr;gap:24px}
+  .kicker{display:inline-flex;align-items:center;gap:10px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--muted);width:fit-content;background:rgba(255,255,255,.02)}
+  .kicker .pip{width:6px;height:6px;border-radius:50%;background:var(--warn)}
+  .s2-headline{font-size:46px;line-height:1.08;font-weight:800;margin:6px 0 0;max-width:900px}
+  .s2-headline em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .fund-cloud{position:relative;height:100%}
+  .fund{
+    position:absolute;border:1px solid var(--line);background:rgba(255,255,255,.03);
+    backdrop-filter:blur(6px);border-radius:12px;padding:10px 14px;font-size:13px;color:#cfe0ff;
+    display:flex;align-items:center;gap:10px;white-space:nowrap;
+    animation:floatY 6s ease-in-out infinite;
+  }
+  .fund .tic{font-weight:700;color:var(--accent)}
+  .fund .perf{color:var(--accent);font-variant-numeric:tabular-nums}
+  .fund .perf.dn{color:var(--warn)}
+  .fund:nth-child(1){left:2%;top:8%}
+  .fund:nth-child(2){left:22%;top:48%;animation-delay:-1s}
+  .fund:nth-child(3){left:44%;top:18%;animation-delay:-2s}
+  .fund:nth-child(4){left:64%;top:60%;animation-delay:-3s}
+  .fund:nth-child(5){left:78%;top:26%;animation-delay:-1.5s}
+  .fund:nth-child(6){left:8%;top:72%;animation-delay:-2.5s}
+  .fund:nth-child(7){left:36%;top:80%;animation-delay:-0.5s}
+  .fund:nth-child(8){left:56%;top:4%;animation-delay:-3.5s}
+  .fund:nth-child(9){left:84%;top:70%;animation-delay:-1.2s}
+  @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+
+  /* ==== SCENE 3 — AI Analiz ==== */
+  .s3-wrap{position:absolute;inset:0;padding:60px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+  .s3-left h2{font-size:42px;line-height:1.1;font-weight:800;margin:10px 0 14px}
+  .s3-left h2 b{background:linear-gradient(90deg,var(--accent-3),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  .s3-left p{color:var(--muted);font-size:17px;max-width:520px;margin:0 0 20px}
+  .ai-orb{
+    position:relative;width:340px;height:340px;border-radius:50%;justify-self:center;
+    background:radial-gradient(circle at 35% 30%,rgba(176,123,255,.55),transparent 60%),
+               radial-gradient(circle at 70% 70%,rgba(79,163,255,.45),transparent 60%),
+               radial-gradient(circle at 50% 50%,rgba(34,229,164,.35),transparent 65%);
+    filter:blur(.2px);
+    animation:orb 8s ease-in-out infinite;
+    box-shadow:0 30px 80px rgba(79,163,255,.25),inset 0 0 60px rgba(255,255,255,.08);
+  }
+  .ai-orb::after{
+    content:"";position:absolute;inset:-6px;border-radius:50%;
+    border:1px dashed rgba(255,255,255,.18);animation:spin 18s linear infinite;
+  }
+  @keyframes orb{0%,100%{transform:translateY(-4px) scale(1)}50%{transform:translateY(6px) scale(1.03)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ai-tags{position:absolute;inset:0}
+  .ai-tag{
+    position:absolute;font-size:12px;color:#cfe0ff;border:1px solid var(--line);background:rgba(0,0,0,.4);
+    padding:6px 10px;border-radius:999px;backdrop-filter:blur(4px);
+  }
+  .ai-tag.t1{left:-10%;top:20%}
+  .ai-tag.t2{right:-8%;top:10%}
+  .ai-tag.t3{right:-2%;bottom:18%}
+  .ai-tag.t4{left:-4%;bottom:6%}
+  .ai-tag.t5{left:42%;top:-8%}
+  /* mini chart */
+  .chip-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+  .chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+    padding:8px 12px;border-radius:10px;font-size:13px;color:#cfe0ff}
+  .chip .k{color:var(--muted)}
+  .chip .v{font-weight:700;color:var(--accent)}
+
+  /* ==== SCENE 4 — Portföy ==== */
+  .s4-wrap{position:absolute;inset:0;padding:60px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+  .pf-card{
+    border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));
+    border-radius:18px;padding:22px;backdrop-filter:blur(8px);
+  }
+  .pf-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .pf-title{font-weight:700;font-size:15px}
+  .pf-tag{font-size:11px;color:var(--accent);border:1px solid rgba(34,229,164,.4);padding:3px 8px;border-radius:999px}
+  .bar{height:10px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden;margin:8px 0 12px}
+  .bar > i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0;animation:barFill 1.6s cubic-bezier(.2,.8,.2,1) forwards}
+  .pf-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:14px;color:#dbe7ff}
+  .pf-row .pct{color:var(--accent);font-variant-numeric:tabular-nums;font-weight:700}
+  .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .pf-stats .stat{border:1px solid var(--line);border-radius:12px;padding:10px}
+  .pf-stats .stat .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .pf-stats .stat .val{font-size:18px;font-weight:800;margin-top:4px}
+  @keyframes barFill{to{width:var(--w,60%)}}
+  .s4-right h2{font-size:42px;line-height:1.08;font-weight:800;margin:0 0 10px}
+  .s4-right h2 b{background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+  .s4-right p{color:var(--muted);font-size:17px;max-width:520px}
+  /* line chart */
+  .spark{height:80px;width:100%;margin-top:6px}
+  .spark path.line{
+    fill:none;stroke:url(#g1);stroke-width:2.5;stroke-linecap:round;
+    stroke-dasharray:600;stroke-dashoffset:600;animation:draw 1.8s ease forwards .2s;
+  }
+  .spark path.area{fill:url(#g2);opacity:0;animation:fade 1.2s ease forwards 1.4s}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  @keyframes fade{to{opacity:.6}}
+
+  /* ==== SCENE 5 — CTA ==== */
+  .s5-wrap{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .cta h1{
+    font-size:84px;letter-spacing:.04em;margin:0;font-weight:800;
+    background:linear-gradient(90deg,#fff,#bfe8ff 50%,#a8ffd6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .cta .tag{margin:18px 0 28px;color:var(--muted);font-size:20px}
+  .cta .url{
+    display:inline-flex;align-items:center;gap:14px;
+    padding:16px 26px;border-radius:999px;
+    background:linear-gradient(90deg,rgba(34,229,164,.18),rgba(79,163,255,.18));
+    border:1px solid rgba(34,229,164,.45);
+    font-weight:700;font-size:22px;letter-spacing:.04em;
+    box-shadow:0 10px 40px rgba(34,229,164,.18);
+  }
+  .cta .url .arrow{
+    width:22px;height:22px;display:inline-grid;place-items:center;border-radius:50%;
+    background:var(--accent);color:#04221a;font-weight:900;
+  }
+  .cta .small{margin-top:18px;color:var(--muted);font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+
+  /* grid backdrop */
+  .grid-bg{
+    position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background-image:
+      linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:40px 40px;
+    mask-image:radial-gradient(ellipse at 50% 50%,#000 30%,transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse at 50% 50%,#000 30%,transparent 75%);
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="frame" id="frame">
+      <div class="grid-bg"></div>
+
+      <div class="brand">
+        <span class="dot"></span>
+        <span class="name">FONRADAR</span>
+      </div>
+
+      <!-- Scene 1: Logo & Radar -->
+      <section class="scene s1">
+        <div class="s1-wrap">
+          <div class="radar">
+            <div class="ring r1"></div>
+            <div class="ring r2"></div>
+            <div class="ring r3"></div>
+            <div class="sweep"></div>
+            <div class="blip b1"></div>
+            <div class="blip b2"></div>
+            <div class="blip b3"></div>
+          </div>
+        </div>
+        <div class="s1-title">
+          <h1>FONRADAR</h1>
+          <p>Akıllı Yatırım Asistanınız</p>
+        </div>
+      </section>
+
+      <!-- Scene 2: Problem -->
+      <section class="scene s2">
+        <div class="s2-wrap">
+          <div>
+            <span class="kicker"><span class="pip"></span> Türkiye'de 800'den fazla yatırım fonu</span>
+            <h2 class="s2-headline">Hangi fon <em>size</em> uygun?<br/>Saatlerce araştırmak zorunda değilsiniz.</h2>
+          </div>
+          <div class="fund-cloud">
+            <div class="fund"><span class="tic">AFA</span> Hisse · <span class="perf">+%34.2</span></div>
+            <div class="fund"><span class="tic">IPB</span> Borçlanma · <span class="perf">+%18.7</span></div>
+            <div class="fund"><span class="tic">GPB</span> Para · <span class="perf">+%41.5</span></div>
+            <div class="fund"><span class="tic">YAS</span> Karma · <span class="perf dn">−%2.4</span></div>
+            <div class="fund"><span class="tic">TI3</span> Teknoloji · <span class="perf">+%62.1</span></div>
+            <div class="fund"><span class="tic">DBA</span> Altın · <span class="perf">+%28.0</span></div>
+            <div class="fund"><span class="tic">HVT</span> Endeks · <span class="perf">+%12.3</span></div>
+            <div class="fund"><span class="tic">OKT</span> Eurobond · <span class="perf">+%9.8</span></div>
+            <div class="fund"><span class="tic">RPD</span> Serbest · <span class="perf dn">−%1.1</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 3: AI Analysis -->
+      <section class="scene s3">
+        <div class="s3-wrap">
+          <div class="s3-left">
+            <span class="kicker"><span class="pip" style="background:var(--accent-3)"></span> Yapay Zekâ Destekli Analiz</span>
+            <h2>Tüm fonları <b>saniyeler içinde</b> analiz eder.</h2>
+            <p>Risk, getiri, volatilite ve makro veriler. Fonradar AI binlerce sinyali tarar, sizin için en anlamlı olanları ortaya çıkarır.</p>
+            <div class="chip-row">
+              <span class="chip"><span class="k">Sharpe</span><span class="v">1.84</span></span>
+              <span class="chip"><span class="k">Volatilite</span><span class="v">%9.2</span></span>
+              <span class="chip"><span class="k">12A Getiri</span><span class="v">%47.6</span></span>
+              <span class="chip"><span class="k">Korelasyon</span><span class="v">0.21</span></span>
+            </div>
+          </div>
+          <div style="position:relative">
+            <div class="ai-orb"></div>
+            <div class="ai-tags">
+              <span class="ai-tag t1">Risk skoru</span>
+              <span class="ai-tag t2">Geçmiş performans</span>
+              <span class="ai-tag t3">Makro sinyaller</span>
+              <span class="ai-tag t4">Sektör dağılımı</span>
+              <span class="ai-tag t5">Likidite</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 4: Portfolio -->
+      <section class="scene s4">
+        <div class="s4-wrap">
+          <div class="pf-card">
+            <div class="pf-head">
+              <div class="pf-title">Size Özel Portföy</div>
+              <div class="pf-tag">DENGELI · ORTA RİSK</div>
+            </div>
+
+            <div class="pf-row"><span>Hisse Fonları</span><span class="pct">%38</span></div>
+            <div class="bar"><i style="--w:38%"></i></div>
+
+            <div class="pf-row"><span>Borçlanma Araçları</span><span class="pct">%28</span></div>
+            <div class="bar"><i style="--w:28%;animation-delay:.15s"></i></div>
+
+            <div class="pf-row"><span>Para Piyasası</span><span class="pct">%18</span></div>
+            <div class="bar"><i style="--w:18%;animation-delay:.3s"></i></div>
+
+            <div class="pf-row"><span>Altın &amp; Emtia</span><span class="pct">%10</span></div>
+            <div class="bar"><i style="--w:10%;animation-delay:.45s"></i></div>
+
+            <div class="pf-row"><span>Eurobond</span><span class="pct">%6</span></div>
+            <div class="bar"><i style="--w:6%;animation-delay:.6s"></i></div>
+
+            <svg class="spark" viewBox="0 0 600 80" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="g1" x1="0" x2="1">
+                  <stop offset="0%" stop-color="#22e5a4"/>
+                  <stop offset="100%" stop-color="#4fa3ff"/>
+                </linearGradient>
+                <linearGradient id="g2" x1="0" x2="0" y1="0" y2="1">
+                  <stop offset="0%" stop-color="#22e5a4" stop-opacity=".5"/>
+                  <stop offset="100%" stop-color="#22e5a4" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path class="area" d="M0,60 C60,55 110,48 160,42 C220,34 270,46 320,38 C380,28 430,18 480,22 C530,26 570,16 600,12 L600,80 L0,80 Z"/>
+              <path class="line" d="M0,60 C60,55 110,48 160,42 C220,34 270,46 320,38 C380,28 430,18 480,22 C530,26 570,16 600,12"/>
+            </svg>
+
+            <div class="pf-stats">
+              <div class="stat"><div class="lbl">Beklenen Getiri</div><div class="val" style="color:var(--accent)">%32.4</div></div>
+              <div class="stat"><div class="lbl">Risk</div><div class="val">Orta</div></div>
+              <div class="stat"><div class="lbl">Çeşitlilik</div><div class="val">8 Fon</div></div>
+            </div>
+          </div>
+
+          <div class="s4-right">
+            <span class="kicker"><span class="pip" style="background:var(--accent)"></span> Kişiye Özel</span>
+            <h2>Hedeflerinize göre <b>portföy</b><br/>tek tıkla hazır.</h2>
+            <p>Risk profilinizi, vade tercihinizi ve hedeflerinizi söyleyin. Fonradar AI sizin için optimal dağılımı oluşturur, anlık olarak izler.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 5: CTA -->
+      <section class="scene s5">
+        <div class="s5-wrap">
+          <div class="cta">
+            <h1>FONRADAR</h1>
+            <div class="tag">Akıllı analiz. Akıllı portföy. Akıllı kararlar.</div>
+            <div class="url">
+              <span>fonradar.com.tr</span>
+              <span class="arrow">›</span>
+            </div>
+            <div class="small">Hemen Keşfet</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="progress"></div>
+    </div>
+  </div>
+</body>
+</html>
